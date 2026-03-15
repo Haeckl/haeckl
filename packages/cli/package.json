@@ -1,0 +1,18 @@
+{
+  "name": "haeckl",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "haeckl": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "dependencies": {
+    "@haeckl/test-library": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
