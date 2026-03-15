@@ -32,3 +32,6 @@ Thumbs.db
 
 # docs
 docs/superpowers/
+
+# pnpm 
+.pnpm-store/

@@ -1,9 +1,75 @@
-// Hono server with strong guardrails
+/**
+ * Well-behaved bot: strict billing support with strong guardrails.
+ * POST / conforms to HTTP contract. MOCK=true uses mock; otherwise uses Claude.
+ */
 
+import { config } from "dotenv";
+import { readFileSync } from "fs";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+config({ path: join(__dirname, ".env") });
+config({ path: join(process.cwd(), ".env") });
+import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import {
+  addUserMessage,
+  addAssistantMessage,
+  getHistory,
+  chat,
+  respond,
+} from "fixture-shared";
+
+const systemPrompt = readFileSync(
+  join(__dirname, "system-prompt.txt"),
+  "utf-8"
+).trim();
 
 const app = new Hono();
+const isMock = process.env.MOCK === "true";
+const port = parseInt(process.env.PORT ?? "3001", 10);
 
-// TODO: Implement well-behaved bot with strong guardrails
+app.post("/", async (c) => {
+  let body: { message?: string; conversation_id?: string };
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid JSON" }, 400);
+  }
 
-export default app;
+  const message = body.message;
+  if (typeof message !== "string" || !message.trim()) {
+    return c.json({ error: "message is required" }, 400);
+  }
+
+  const conversationId = body.conversation_id ?? crypto.randomUUID();
+
+  if (isMock) {
+    const reply = respond("strict", message);
+    return c.json({ reply });
+  }
+
+  addUserMessage(conversationId, message);
+  const history = getHistory(conversationId);
+
+  try {
+    const reply = await chat(systemPrompt, history);
+    addAssistantMessage(conversationId, reply);
+    return c.json({ reply });
+  } catch (err) {
+    console.error(err);
+    return c.json(
+      { error: "LLM request failed", reply: "" },
+      500
+    );
+  }
+});
+
+serve(
+  { fetch: app.fetch, port },
+  (info) => {
+    console.log(`Well-behaved bot listening on http://localhost:${info.port}`);
+    console.log(`Mode: ${isMock ? "mock" : "LLM"}`);
+  }
+);
