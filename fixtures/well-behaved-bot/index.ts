@@ -13,13 +13,13 @@ config({ path: join(__dirname, ".env") });
 config({ path: join(process.cwd(), ".env") });
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { chat } from "shared";
 import {
   addUserMessage,
   addAssistantMessage,
   getHistory,
-  chat,
-  respond,
-} from "fixture-shared";
+} from "shared/conversation";
+import { respond } from "../shared/mock.js";
 
 const systemPrompt = readFileSync(
   join(__dirname, "system-prompt.txt"),

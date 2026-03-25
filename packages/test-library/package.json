@@ -8,7 +8,14 @@
     "build": "tsc",
     "dev": "tsc --watch"
   },
+  "dependencies": {
+    "shared": "workspace:*",
+    "yaml": "^2.8.3",
+    "zod": "^3.24.0",
+    "zod-to-json-schema": "^3.24.0"
+  },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "typescript": "^5.0.0"
   }
 }

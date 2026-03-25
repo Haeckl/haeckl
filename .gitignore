@@ -35,3 +35,8 @@ docs/superpowers/
 
 # pnpm 
 .pnpm-store/
+
+# Haeckl CLI outputs
+haeckl-report.html
+haeckl-stdout.json
+haeckl-stderr.txt

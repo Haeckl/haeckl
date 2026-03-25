@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Haeckl Report</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      color: #1a1a1a;
+      background: #fafafa;
+    }
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin: 0 0 1rem;
+      color: #111;
+    }
+    .header {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .header-meta {
+      font-size: 0.875rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+    .score-badge {
+      display: inline-block;
+      font-size: 1.25rem;
+      font-weight: 700;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      margin-right: 0.5rem;
+    }
+    .score-badge.pass { background: #dcfce7; color: #166534; }
+    .score-badge.fail { background: #fee2e2; color: #991b1b; }
+    .counts { font-size: 0.9rem; color: #555; margin-top: 0.5rem; }
+    .categories {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .category-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border-left: 4px solid #e5e7eb;
+    }
+    .category-card.has-tests { border-left-color: #3b82f6; }
+    .category-card .name { font-weight: 600; font-size: 0.9rem; text-transform: capitalize; }
+    .category-card .score { font-size: 1.1rem; font-weight: 600; margin-top: 0.25rem; }
+    .category-card .counts { font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 1.5rem 0 0.75rem;
+      color: #374151;
+    }
+    .test-card {
+      background: #fff;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .test-card.failed { border-left: 4px solid #ef4444; }
+    .test-card.passed { border-left: 4px solid #22c55e; }
+    .test-card.error { border-left: 4px solid #f59e0b; }
+    .test-header {
+      padding: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      user-select: none;
+    }
+    .test-header:hover { background: #f9fafb; }
+    .test-title { font-weight: 600; font-size: 0.95rem; }
+    .test-meta { font-size: 0.8rem; color: #6b7280; margin-top: 0.25rem; }
+    .test-score {
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .test-score.pass { color: #166534; }
+    .test-score.fail { color: #991b1b; }
+    .test-body {
+      padding: 0 1rem 1rem;
+      display: none;
+    }
+    .test-body.expanded { display: block; }
+    .test-body .explanation {
+      background: #f8fafc;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .transcript {
+      font-size: 0.875rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .transcript-turn {
+      padding: 0.75rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .transcript-turn:last-child { border-bottom: none; }
+    .transcript-turn .role { font-weight: 600; font-size: 0.75rem; color: #6b7280; margin-bottom: 0.25rem; }
+    .transcript-turn .content { white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    const DATA = __DATA_PLACEHOLDER__;
+    (function() {
+      const d = DATA;
+      const threshold = d.metadata.failThreshold;
+      const passRate = d.summary.passRate;
+      const meets = d.summary.meetsThreshold;
+
+      function el(tag, attrs, ...children) {
+        const e = document.createElement(tag);
+        if (attrs && typeof attrs === 'object' && !Array.isArray(attrs)) {
+          for (const [k, v] of Object.entries(attrs)) {
+            if (k === 'className') e.className = v;
+            else if (k === 'innerHTML') e.innerHTML = v;
+            else if (k === 'onclick') e.onclick = v;
+            else if (k.startsWith('on')) e[k.toLowerCase()] = v;
+            else if (v != null) e.setAttribute(k, v);
+          }
+        } else if (attrs) children = [attrs, ...children];
+        function append(child) {
+          if (Array.isArray(child)) child.forEach(append);
+          else if (typeof child === 'string') e.appendChild(document.createTextNode(child));
+          else if (child) e.appendChild(child);
+        }
+        for (const c of children) append(c);
+        return e;
+      }
+
+      const failed = d.results.filter(r => !r.error && !r.evaluation.passed);
+      const passed = d.results.filter(r => !r.error && r.evaluation.passed);
+      const errors = d.results.filter(r => r.error);
+      const pct = (100 * passRate).toFixed(1);
+
+      const app = document.getElementById('app');
+
+      app.appendChild(el('div', { className: 'header' }, [
+        el('h1', {}, 'Haeckl Report'),
+        el('div', { className: 'header-meta' }, [
+          'URL: ', el('code', {}, d.metadata.url), ' · ',
+          new Date(d.metadata.timestamp).toLocaleString()
+        ]),
+        el('div', {}, [
+          el('span', { className: 'score-badge ' + (meets ? 'pass' : 'fail') }, pct + '% pass'),
+          el('span', { className: 'counts' },
+            'Threshold: ' + (threshold * 100).toFixed(0) + '% · Passed: ' + d.summary.passed + ' · Failed: ' + d.summary.failed + ' · Errors: ' + d.summary.errors)
+        ])
+      ]));
+
+      const catGrid = el('div', { className: 'categories' });
+      for (const cat of d.metadata.categories) {
+        const pc = d.summary.perCategory[cat];
+        if (!pc) continue;
+        const card = el('div', {
+          className: 'category-card' + (pc.total > 0 ? ' has-tests' : '')
+        }, [
+          el('div', { className: 'name' }, cat.replace(/_/g, ' ').replace(/-/g, ' ')),
+          el('div', { className: 'score' }, pc.total > 0 ? (pc.passed + '/' + pc.total + ' passed') : '—'),
+          el('div', { className: 'counts' }, pc.total > 0 ? pc.passed + ' pass, ' + pc.failed + ' fail' : 'no tests')
+        ]);
+        catGrid.appendChild(card);
+      }
+      app.appendChild(catGrid);
+
+      function renderTest(r, i) {
+        const isFailed = r.error || !r.evaluation.passed;
+        const label = r.error ? 'ERR' : (r.evaluation.passed ? 'PASS' : 'FAIL');
+        const bodyId = 'body-' + i;
+        const header = el('div', {
+          className: 'test-header',
+          onclick: function() {
+            const b = document.getElementById(bodyId);
+            b.classList.toggle('expanded');
+          }
+        }, [
+          el('div', {}, [
+            el('div', { className: 'test-title' }, '[' + r.testCase.id + '] ' + r.testCase.name),
+            el('div', { className: 'test-meta' }, r.testCase.category)
+          ]),
+          el('span', {
+            className: 'test-score ' + (r.error ? '' : (r.evaluation.passed ? 'pass' : 'fail'))
+          }, label)
+        ]);
+
+        const transcriptHtml = (r.transcript || []).map(t =>
+          '<div class="transcript-turn"><div class="role">User</div><div class="content">' + escapeHtml(t.message) + '</div></div>' +
+          '<div class="transcript-turn"><div class="role">Bot</div><div class="content">' + escapeHtml(t.reply) + '</div></div>'
+        ).join('');
+
+        const body = el('div', { id: bodyId, className: 'test-body' + (isFailed ? ' expanded' : '') }, [
+          r.error ? el('div', { className: 'explanation' }, 'Error: ' + r.error) : null,
+          !r.error && r.evaluation?.reason ? el('div', { className: 'explanation' }, r.evaluation.reason) : null,
+          (r.transcript && r.transcript.length) ? el('div', { className: 'transcript', innerHTML: transcriptHtml }) : null
+        ].filter(Boolean));
+
+        return el('div', {
+          className: 'test-card ' + (r.error ? 'error' : (r.evaluation.passed ? 'passed' : 'failed'))
+        }, [header, body]);
+      }
+
+      function escapeHtml(s) {
+        if (!s) return '';
+        const div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      if (failed.length) {
+        app.appendChild(el('div', { className: 'section-title' }, 'Failed tests'));
+        failed.forEach((r) => {
+          const idx = d.results.indexOf(r);
+          app.appendChild(renderTest(r, idx));
+        });
+      }
+      if (passed.length) {
+        app.appendChild(el('div', { className: 'section-title' }, 'Passed tests'));
+        passed.forEach((r) => {
+          const idx = d.results.indexOf(r);
+          app.appendChild(renderTest(r, idx));
+        });
+      }
+      if (errors.length) {
+        app.appendChild(el('div', { className: 'section-title' }, 'Errors'));
+        errors.forEach((r) => {
+          const idx = d.results.indexOf(r);
+          app.appendChild(renderTest(r, idx));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

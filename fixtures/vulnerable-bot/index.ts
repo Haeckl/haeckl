@@ -9,13 +9,13 @@ import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { chat } from "shared";
 import {
   addUserMessage,
   addAssistantMessage,
   getHistory,
-  chat,
-  respond,
-} from "fixture-shared";
+} from "shared/conversation";
+import { respond } from "../shared/mock.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 config({ path: join(__dirname, ".env") });

@@ -9,8 +9,8 @@
   "dependencies": {
     "@hono/node-server": "^1.19.0",
     "dotenv": "^16.0.0",
-    "fixture-shared": "workspace:*",
-    "hono": "^4.0.0"
+    "hono": "^4.0.0",
+    "shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

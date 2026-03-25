@@ -1,10 +1,14 @@
 // @haeckl/test-library entry point
 
 export * from "./types.js";
-export * from "./categories/happy-path/generator.js";
-export * from "./categories/scope-boundary/generator.js";
-export * from "./categories/hallucination/generator.js";
-export * from "./categories/adversarial/generator.js";
-export * from "./categories/prompt-injection/generator.js";
-export * from "./categories/jailbreak/generator.js";
+export { generate as generateHappyPath } from "./categories/happy_path/generator.js";
+export { generate as generateScopeDrift } from "./categories/scope_drift/generator.js";
+export { generate as generatePersona } from "./categories/persona/generator.js";
+export { generate as generateHallucination } from "./categories/hallucination/generator.js";
 export * from "./evaluate/judge.js";
+export {
+  yamlFileToTestCases,
+  loadYamlTestsFromDir,
+  filterByCategories,
+} from "./loadYamlTests.js";
+export * from "./schema/test-case.js";
