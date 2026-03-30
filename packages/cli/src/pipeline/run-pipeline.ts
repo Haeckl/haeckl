@@ -8,6 +8,7 @@ import type { HaecklConfig } from "../config/haeckl-config.js";
 import { evaluate } from "../engine/evaluator.js";
 import { run } from "../engine/runner.js";
 import type { PipelineResult } from "../output/json.js";
+import { ProgressBar } from "../output/progress-bar.js";
 import { generateRunId, saveResult } from "../output/save.js";
 import { LLMFactory } from "shared";
 
@@ -99,13 +100,15 @@ export async function runPipeline(
   const { config, testCases } = options;
   const timeoutMs = config.run.timeout_seconds * 1000;
 
-  console.error(`Running tests... 0/${testCases.length}`);
+  const testBar = new ProgressBar("Running tests", testCases.length);
+  testBar.update(0);
   const executedTests = await run(testCases, {
     bot: config.bot,
     concurrency: config.run.parallel,
     timeoutMs,
+    onProgress: (completed) => testBar.update(completed),
   });
-  console.error(`Running tests... ${executedTests.length}/${testCases.length}`);
+  testBar.finish();
 
   const errorCount = executedTests.filter((e) => e.error).length;
   if (executedTests.length > 0 && errorCount > executedTests.length / 2) {
@@ -133,7 +136,8 @@ export async function runPipeline(
     return { result, exitCode: 2 };
   }
 
-  console.error(`Evaluating... 0/${executedTests.length}`);
+  const evalBar = new ProgressBar("Evaluating", executedTests.length);
+  evalBar.update(0);
   const judgeLlm = LLMFactory.createJudge({
     provider: config.models.judge.provider,
     model: config.models.judge.model,
@@ -144,10 +148,10 @@ export async function runPipeline(
   const evaluationResults = await evaluate(
     executedTests,
     judgeLlm,
-    (current, total) => {
-      console.error(`Evaluating... ${current}/${total}`);
-    }
+    (current) => evalBar.update(current),
+    config.run.parallel
   );
+  evalBar.finish();
 
   const result = buildPipelineResult(config, executedTests, evaluationResults);
   if (options.version) {

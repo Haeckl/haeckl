@@ -10,6 +10,7 @@ export interface RunnerOptions {
   bot: BotConfig;
   concurrency: number;
   timeoutMs: number;
+  onProgress?: (completed: number, total: number) => void;
 }
 
 async function executeTest(
@@ -67,6 +68,7 @@ export async function run(
 
       const result = await runOne(testCases[index], options);
       results.push(result);
+      options.onProgress?.(results.length, testCases.length);
 
       const errorCount = results.filter((r) => r.error).length;
       if (errorCount > results.length / 2) {
