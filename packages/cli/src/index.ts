@@ -40,6 +40,21 @@ program
   });
 
 program
+  .command("report")
+  .description("Generate HTML report from a saved test run (no API calls)")
+  .argument("[run_id]", "Saved run id (filename without .json); default: latest")
+  .option("-o, --output <path>", "Output HTML file path")
+  .action(
+    async (
+      runId: string | undefined,
+      opts: { output?: string }
+    ) => {
+      const { runReportCommand } = await import("./commands/cmd-report.js");
+      await runReportCommand(runId, opts);
+    }
+  );
+
+program
   .command("add")
   .description("Append a custom test to a category YAML file")
   .action(async () => {

@@ -2,11 +2,13 @@
  * End-to-end: load tests, run against bot, judge, build result, optional report.
  */
 
+import { join } from "node:path";
 import { CATEGORIES, type TestCase } from "@haeckl/test-library";
 import type { HaecklConfig } from "../config/haeckl-config.js";
 import { evaluate } from "../engine/evaluator.js";
 import { run } from "../engine/runner.js";
 import type { PipelineResult } from "../output/json.js";
+import { generateRunId, saveResult } from "../output/save.js";
 import { LLMFactory } from "shared";
 
 export function buildPipelineResult(
@@ -114,6 +116,11 @@ export async function runPipeline(
     );
     const result = buildPipelineResult(config, executedTests, dummy);
     if (options.version) result.metadata.version = options.version;
+
+    const resultsDir = join(process.cwd(), "haeckl", "results");
+    const runId = generateRunId();
+    const savePath = saveResult(result, resultsDir, runId);
+
     if (options.jsonStdout) {
       const { outputJson } = await import("../output/json.js");
       outputJson(result);
@@ -122,7 +129,7 @@ export async function runPipeline(
       outputHtml(result, options.reportPath);
     }
     const { printSummary } = await import("../output/summary.js");
-    printSummary(result);
+    printSummary(result, { runId, savePath });
     return { result, exitCode: 2 };
   }
 
@@ -147,6 +154,10 @@ export async function runPipeline(
     result.metadata.version = options.version;
   }
 
+  const resultsDir = join(process.cwd(), "haeckl", "results");
+  const runId = generateRunId();
+  const savePath = saveResult(result, resultsDir, runId);
+
   if (options.jsonStdout) {
     const { outputJson } = await import("../output/json.js");
     outputJson(result);
@@ -156,7 +167,7 @@ export async function runPipeline(
   }
 
   const { printSummary } = await import("../output/summary.js");
-  printSummary(result);
+  printSummary(result, { runId, savePath });
 
   const { passed, failed } = result.summary;
   const evaluated = passed + failed;

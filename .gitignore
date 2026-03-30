@@ -42,3 +42,5 @@ haeckl-stdout.json
 haeckl-stderr.txt
 haeckl.config.yaml
 haeckl/tests/
+haeckl/results/
+haeckl-report-*.html
