@@ -3,12 +3,15 @@
  */
 
 import { ChatOpenAI } from "@langchain/openai";
-import { SystemMessage } from "@langchain/core/messages";
-import type { JsonSchema, LLMProvider } from "./types.js";
+import { type BaseMessage, SystemMessage } from "@langchain/core/messages";
+import type { LLMProvider, StructuredSchema } from "./types.js";
 import type { Message } from "./types.js";
+import { structuredParsedOrThrow } from "./structured-output.js";
 import { convertMessages } from "./utils.js";
 
 const DEFAULT_MODEL = "gpt-4o-mini";
+
+const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
 
 export interface OpenAIProviderOptions {
   apiKey?: string;
@@ -30,7 +33,7 @@ export class OpenAIProvider implements LLMProvider {
     }
     this.model = new ChatOpenAI({
       model: options?.model?.trim() || DEFAULT_MODEL,
-      maxTokens: 1024,
+      maxTokens: DEFAULT_MAX_OUTPUT_TOKENS,
       openAIApiKey: apiKey,
     });
   }
@@ -44,8 +47,9 @@ export class OpenAIProvider implements LLMProvider {
       new SystemMessage(systemPrompt),
       ...convertMessages(messages),
     ];
+    const maxTokens = options?.maxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
     const response = await this.model.invoke(langchainMessages, {
-      ...(options?.maxTokens && { maxTokens: options.maxTokens }),
+      maxTokens,
     } as Parameters<typeof this.model.invoke>[1]);
     return typeof response.content === "string"
       ? response.content
@@ -53,21 +57,28 @@ export class OpenAIProvider implements LLMProvider {
   }
 
   async chatStructured<T>(
-    schema: JsonSchema,
+    schema: StructuredSchema<T>,
     systemPrompt: string,
     messages: Message[],
     options?: { maxTokens?: number }
   ): Promise<T> {
-    const structuredLlm = this.model.withStructuredOutput(schema, {
-      name: "StructuredOutput",
-    });
+    const structuredLlm = this.model.withStructuredOutput(
+      schema as Parameters<
+        InstanceType<typeof ChatOpenAI>["withStructuredOutput"]
+      >[0],
+      { name: "StructuredOutput", includeRaw: true }
+    );
     const langchainMessages = [
       new SystemMessage(systemPrompt),
       ...convertMessages(messages),
     ];
-    const result = await structuredLlm.invoke(langchainMessages, {
-      ...(options?.maxTokens && { maxTokens: options.maxTokens }),
-    } as Parameters<typeof structuredLlm.invoke>[1]);
-    return result as T;
+    const maxTokens = options?.maxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+    const out = (await structuredLlm.invoke(langchainMessages, {
+      maxTokens,
+    } as Parameters<typeof structuredLlm.invoke>[1])) as {
+      raw: BaseMessage;
+      parsed: T | null;
+    };
+    return structuredParsedOrThrow("OpenAI", out);
   }
 }

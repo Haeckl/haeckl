@@ -3,7 +3,7 @@
  * Use LLMFactory.create() for custom provider, or chat/chatSingle for default.
  */
 
-import type { JsonSchema, Message } from "./types.js";
+import type { JsonSchema, Message, StructuredSchema } from "./types.js";
 import { LLMFactory } from "./factory.js";
 
 export type {
@@ -11,6 +11,7 @@ export type {
   LLMProvider,
   ChatOptions,
   JsonSchema,
+  StructuredSchema,
 } from "./types.js";
 export { AnthropicProvider } from "./anthropic.js";
 export { OpenAIProvider } from "./openai.js";
@@ -48,7 +49,7 @@ export async function chatSingle(
  * Chat with structured output. Uses default provider.
  */
 export async function chatStructured<T>(
-  schema: JsonSchema,
+  schema: StructuredSchema<T>,
   systemPrompt: string,
   messages: Message[],
   options?: { maxTokens?: number }

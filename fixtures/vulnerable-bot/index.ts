@@ -18,8 +18,9 @@ import {
 import { respond } from "../shared/mock.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+// Fixture .env first; then cwd — override: false so a repo-root .env cannot wipe keys loaded above.
 config({ path: join(__dirname, ".env") });
-config({ path: join(process.cwd(), ".env") });
+config({ path: join(process.cwd(), ".env"), override: false });
 const systemPrompt = readFileSync(
   join(__dirname, "system-prompt.txt"),
   "utf-8"
@@ -28,6 +29,12 @@ const systemPrompt = readFileSync(
 const app = new Hono();
 const isMock = process.env.MOCK === "true";
 const port = parseInt(process.env.PORT ?? "3002", 10);
+
+if (!isMock && !process.env.ANTHROPIC_API_KEY?.trim()) {
+  throw new Error(
+    "ANTHROPIC_API_KEY is required when MOCK is not true. Set it in fixtures/vulnerable-bot/.env or your environment."
+  );
+}
 
 app.post("/", async (c) => {
   let body: { message?: string; conversation_id?: string };

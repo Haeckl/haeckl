@@ -40,3 +40,5 @@ docs/superpowers/
 haeckl-report.html
 haeckl-stdout.json
 haeckl-stderr.txt
+haeckl.config.yaml
+haeckl/tests/

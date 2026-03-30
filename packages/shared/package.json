@@ -22,7 +22,8 @@
   "dependencies": {
     "@langchain/anthropic": "^0.3.0",
     "@langchain/core": "^0.3.0",
-    "@langchain/openai": "^0.3.0"
+    "@langchain/openai": "^0.3.0",
+    "zod": "^3.24.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

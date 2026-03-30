@@ -2,7 +2,17 @@
  * Ollama local LLM provider (chat + JSON-shaped structured output).
  */
 
-import type { JsonSchema, LLMProvider, Message } from "./types.js";
+import type { z } from "zod";
+import type { LLMProvider, Message, StructuredSchema } from "./types.js";
+
+function isZodSchema<T>(schema: StructuredSchema<T>): schema is z.ZodType<T> {
+  return (
+    typeof schema === "object" &&
+    schema != null &&
+    "safeParse" in schema &&
+    typeof (schema as z.ZodType<T>).safeParse === "function"
+  );
+}
 
 export interface OllamaProviderOptions {
   baseUrl?: string;
@@ -62,7 +72,7 @@ export class OllamaProvider implements LLMProvider {
   }
 
   async chatStructured<T>(
-    _schema: JsonSchema,
+    schema: StructuredSchema<T>,
     systemPrompt: string,
     messages: Message[],
     options?: { maxTokens?: number }
@@ -70,7 +80,16 @@ export class OllamaProvider implements LLMProvider {
     const jsonHint = `${systemPrompt}\n\nRespond with a single JSON object only, no markdown.`;
     const text = await this.chat(jsonHint, messages, options);
     const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/,"");
-    const parsed = JSON.parse(trimmed) as T;
-    return parsed;
+    const parsed: unknown = JSON.parse(trimmed);
+    if (isZodSchema(schema)) {
+      const r = schema.safeParse(parsed);
+      if (!r.success) {
+        throw new Error(
+          `Ollama JSON did not match schema: ${r.error.message}`
+        );
+      }
+      return r.data;
+    }
+    return parsed as T;
   }
 }
