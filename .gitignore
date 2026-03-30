@@ -44,3 +44,6 @@ haeckl.config.yaml
 haeckl/tests/
 haeckl/results/
 haeckl-report-*.html
+
+# Cursor
+.superpowers/
